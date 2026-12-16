@@ -89,23 +89,37 @@ export default function PlaygroundPage() {
     setError(null);
     setLoading(true);
 
+    const startTime = Date.now();
+
     try {
-      const res = await fetch("/api/systemone", {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      };
+
+      // Enable experimental features if any question is a box type
+      const hasBox = Object.values(payload.questions).some(
+        (q: Record<string, unknown>) => q.type === "box"
+      );
+      if (hasBox) {
+        headers["TypeSafe-Danger-Zone-Images"] = "true";
+      }
+
+      const res = await fetch("https://api.typesafe.ai/v1/systemone", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey, payload }),
+        headers,
+        body: JSON.stringify(payload),
       });
 
+      const elapsed = Date.now() - startTime;
       const data = await res.json();
 
-      if (!res.ok || data.error) {
+      if (!res.ok) {
         const errMsg =
-          typeof data.error === "string"
-            ? data.error
-            : JSON.stringify(data.error, null, 2);
-        setError(
-          `${res.status} — ${errMsg}${data.elapsed ? ` (${data.elapsed}ms)` : ""}`
-        );
+          typeof data.detail === "string"
+            ? data.detail
+            : JSON.stringify(data.detail || data, null, 2);
+        setError(`${res.status} — ${errMsg} (${elapsed}ms)`);
         setHistory((prev) => [
           {
             id: crypto.randomUUID(),
@@ -114,21 +128,22 @@ export default function PlaygroundPage() {
             payload,
             response: null,
             error: errMsg,
-            elapsed: data.elapsed || 0,
+            elapsed,
           },
           ...prev,
         ]);
       } else {
-        setResponse(data);
+        const enriched = { ...data, _elapsed: elapsed };
+        setResponse(enriched);
         setHistory((prev) => [
           {
             id: crypto.randomUUID(),
             timestamp: Date.now(),
             state,
             payload,
-            response: data,
+            response: enriched,
             error: null,
-            elapsed: data._elapsed || 0,
+            elapsed,
           },
           ...prev,
         ]);
