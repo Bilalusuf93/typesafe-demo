@@ -9,8 +9,9 @@ import QuestionEditor, {
 import ResponseViewer from "./components/ResponseViewer";
 import PresetSelector from "./components/Presets";
 import HistoryPanel, { HistoryEntry } from "./components/HistoryPanel";
+import BulkUpload from "./components/BulkUpload";
 
-type Tab = "playground" | "history";
+type Tab = "playground" | "bulk" | "history";
 
 export default function PlaygroundPage() {
   const [apiKey, setApiKey] = useState("");
@@ -212,7 +213,7 @@ export default function PlaygroundPage() {
             padding: 2,
           }}
         >
-          {(["playground", "history"] as Tab[]).map((t) => (
+          {(["playground", "bulk", "history"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -245,6 +246,16 @@ export default function PlaygroundPage() {
           entries={history}
           onSelect={loadHistoryEntry}
           onClear={() => setHistory([])}
+        />
+      ) : tab === "bulk" ? (
+        <BulkUpload
+          apiKey={apiKey}
+          model={model}
+          questions={questions.map((q) => ({
+            name: q.name.trim() || `q${questions.indexOf(q)}`,
+            payload: questionToPayload(q),
+          }))}
+          hasQuestions={questions.length > 0}
         />
       ) : (
         <>
