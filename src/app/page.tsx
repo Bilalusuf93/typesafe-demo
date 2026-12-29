@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import QuestionEditor, {
   QuestionData,
   createEmptyQuestion,
@@ -26,6 +26,7 @@ export default function PlaygroundPage() {
   const [rawPayload, setRawPayload] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [tab, setTab] = useState<Tab>("playground");
+  const hydrated = useRef(false);
 
   // Load all persisted state on mount
   useEffect(() => {
@@ -51,26 +52,35 @@ export default function PlaygroundPage() {
         // ignore
       }
     }
+    // Mark hydrated after a tick so save effects skip the initial empty write
+    requestAnimationFrame(() => {
+      hydrated.current = true;
+    });
   }, []);
 
-  // Persist all fields on change
+  // Persist all fields on change — only after hydration to avoid overwriting with defaults
   useEffect(() => {
+    if (!hydrated.current) return;
     if (apiKey) localStorage.setItem("typesafe-api-key", apiKey);
   }, [apiKey]);
 
   useEffect(() => {
+    if (!hydrated.current) return;
     localStorage.setItem("typesafe-model", model);
   }, [model]);
 
   useEffect(() => {
+    if (!hydrated.current) return;
     localStorage.setItem("typesafe-state", state);
   }, [state]);
 
   useEffect(() => {
+    if (!hydrated.current) return;
     localStorage.setItem("typesafe-questions", JSON.stringify(questions));
   }, [questions]);
 
   useEffect(() => {
+    if (!hydrated.current) return;
     localStorage.setItem("typesafe-history", JSON.stringify(history));
   }, [history]);
 
