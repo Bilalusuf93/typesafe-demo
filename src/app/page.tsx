@@ -75,12 +75,19 @@ export default function PlaygroundPage() {
   useEffect(() => {
     if (!hydrated.current) return;
     localStorage.setItem("typesafe-state", state);
-  }, [state]);
+    // Keep Empty Playground's own storage in sync while editing
+    if (activePreset === "Empty Playground") {
+      localStorage.setItem("typesafe-empty-state", state);
+    }
+  }, [state, activePreset]);
 
   useEffect(() => {
     if (!hydrated.current) return;
     localStorage.setItem("typesafe-questions", JSON.stringify(questions));
-  }, [questions]);
+    if (activePreset === "Empty Playground") {
+      localStorage.setItem("typesafe-empty-questions", JSON.stringify(questions));
+    }
+  }, [questions, activePreset]);
 
   useEffect(() => {
     if (!hydrated.current) return;
@@ -197,14 +204,34 @@ export default function PlaygroundPage() {
     localStorage.removeItem("typesafe-state");
     localStorage.removeItem("typesafe-questions");
     localStorage.removeItem("typesafe-model");
+    localStorage.removeItem("typesafe-empty-state");
+    localStorage.removeItem("typesafe-empty-questions");
   };
 
   const loadPreset = (presetName: string, presetState: string, presetQuestions: QuestionData[]) => {
-    // "Empty Playground" just selects it — doesn't wipe data
+    // If switching AWAY from Empty Playground, save its data first
+    if (activePreset === "Empty Playground" && presetName !== "Empty Playground") {
+      localStorage.setItem("typesafe-empty-state", state);
+      localStorage.setItem("typesafe-empty-questions", JSON.stringify(questions));
+    }
+
+    // Switching TO Empty Playground — restore its saved data
     if (presetName === "Empty Playground") {
+      const savedState = localStorage.getItem("typesafe-empty-state");
+      const savedQuestions = localStorage.getItem("typesafe-empty-questions");
+      setState(savedState ?? "");
+      try {
+        setQuestions(savedQuestions ? JSON.parse(savedQuestions) : []);
+      } catch {
+        setQuestions([]);
+      }
       setActivePreset("Empty Playground");
+      setResponse(null);
+      setError(null);
+      setRawPayload("");
       return;
     }
+
     setState(presetState);
     setQuestions(presetQuestions);
     setActivePreset(presetName);
