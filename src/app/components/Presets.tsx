@@ -11,6 +11,12 @@ interface Preset {
 
 export const PRESETS: Preset[] = [
   {
+    name: "Empty Playground",
+    description: "Your own workspace — add questions freely",
+    state: "",
+    questions: [],
+  },
+  {
     name: "Billing Detection",
     description: "Classify if a customer message is about billing",
     state: "I was charged twice for my subscription this month. Can you help me get a refund?",
@@ -107,43 +113,61 @@ export const PRESETS: Preset[] = [
 ];
 
 interface Props {
-  onSelect: (state: string, questions: QuestionData[]) => void;
+  onSelect: (name: string, state: string, questions: QuestionData[]) => void;
+  activePreset: string | null;
 }
 
-export default function PresetSelector({ onSelect }: Props) {
+export default function PresetSelector({ onSelect, activePreset }: Props) {
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      {PRESETS.map((preset) => (
-        <button
-          key={preset.name}
-          onClick={() => onSelect(preset.state, preset.questions)}
-          style={{
-            background: "var(--card)",
-            border: "1px solid var(--border)",
-            borderRadius: 8,
-            padding: "8px 14px",
-            color: "var(--foreground)",
-            cursor: "pointer",
-            fontSize: 13,
-            transition: "all 0.15s",
-            textAlign: "left",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "var(--accent)";
-            e.currentTarget.style.background = "var(--card-hover)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "var(--border)";
-            e.currentTarget.style.background = "var(--card)";
-          }}
-          title={preset.description}
-        >
-          <div style={{ fontWeight: 600, marginBottom: 2 }}>{preset.name}</div>
-          <div style={{ fontSize: 11, color: "var(--muted)" }}>
-            {preset.description}
-          </div>
-        </button>
-      ))}
+      {PRESETS.map((preset) => {
+        const isActive = activePreset === preset.name;
+        return (
+          <button
+            key={preset.name}
+            onClick={() => onSelect(preset.name, preset.state, preset.questions)}
+            style={{
+              background: isActive
+                ? "rgba(99, 102, 241, 0.15)"
+                : "var(--card)",
+              border: isActive
+                ? "1px solid var(--accent)"
+                : "1px solid var(--border)",
+              borderRadius: 8,
+              padding: "8px 14px",
+              color: isActive ? "var(--accent)" : "var(--foreground)",
+              cursor: "pointer",
+              fontSize: 13,
+              transition: "all 0.15s",
+              textAlign: "left",
+            }}
+            onMouseEnter={(e) => {
+              if (!isActive) {
+                e.currentTarget.style.borderColor = "var(--accent)";
+                e.currentTarget.style.background = "var(--card-hover)";
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!isActive) {
+                e.currentTarget.style.borderColor = "var(--border)";
+                e.currentTarget.style.background = "var(--card)";
+              }
+            }}
+            title={preset.description}
+          >
+            <div style={{ fontWeight: 600, marginBottom: 2 }}>{preset.name}</div>
+            <div
+              style={{
+                fontSize: 11,
+                color: isActive ? "var(--accent)" : "var(--muted)",
+                opacity: isActive ? 0.8 : 1,
+              }}
+            >
+              {preset.description}
+            </div>
+          </button>
+        );
+      })}
     </div>
   );
 }

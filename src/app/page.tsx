@@ -26,6 +26,7 @@ export default function PlaygroundPage() {
   const [rawPayload, setRawPayload] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [tab, setTab] = useState<Tab>("playground");
+  const [activePreset, setActivePreset] = useState<string | null>("Empty Playground");
   const hydrated = useRef(false);
 
   // Load all persisted state on mount
@@ -44,6 +45,8 @@ export default function PlaygroundPage() {
         // ignore
       }
     }
+    const savedPreset = localStorage.getItem("typesafe-active-preset");
+    if (savedPreset !== null) setActivePreset(savedPreset || null);
     const savedHistory = localStorage.getItem("typesafe-history");
     if (savedHistory) {
       try {
@@ -78,6 +81,11 @@ export default function PlaygroundPage() {
     if (!hydrated.current) return;
     localStorage.setItem("typesafe-questions", JSON.stringify(questions));
   }, [questions]);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    localStorage.setItem("typesafe-active-preset", activePreset || "");
+  }, [activePreset]);
 
   useEffect(() => {
     if (!hydrated.current) return;
@@ -185,14 +193,21 @@ export default function PlaygroundPage() {
     setResponse(null);
     setError(null);
     setRawPayload("");
+    setActivePreset("Empty Playground");
     localStorage.removeItem("typesafe-state");
     localStorage.removeItem("typesafe-questions");
     localStorage.removeItem("typesafe-model");
   };
 
-  const loadPreset = (presetState: string, presetQuestions: QuestionData[]) => {
+  const loadPreset = (presetName: string, presetState: string, presetQuestions: QuestionData[]) => {
+    // "Empty Playground" just selects it — doesn't wipe data
+    if (presetName === "Empty Playground") {
+      setActivePreset("Empty Playground");
+      return;
+    }
     setState(presetState);
     setQuestions(presetQuestions);
+    setActivePreset(presetName);
     setResponse(null);
     setError(null);
     setRawPayload("");
@@ -420,7 +435,7 @@ export default function PlaygroundPage() {
                 Clear All
               </button>
             </div>
-            <PresetSelector onSelect={loadPreset} />
+            <PresetSelector onSelect={loadPreset} activePreset={activePreset} />
           </div>
 
           {/* Two-column layout */}
