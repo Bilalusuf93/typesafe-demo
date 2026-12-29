@@ -104,12 +104,6 @@ export const PRESETS: Preset[] = [
       },
     ],
   },
-  {
-    name: "Empty Playground",
-    description: "Start from scratch with a blank state",
-    state: "",
-    questions: [],
-  },
 ];
 
 interface Props {
