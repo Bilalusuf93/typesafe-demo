@@ -27,9 +27,22 @@ export default function PlaygroundPage() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [tab, setTab] = useState<Tab>("playground");
 
+  // Load all persisted state on mount
   useEffect(() => {
     const saved = localStorage.getItem("typesafe-api-key");
     if (saved) setApiKey(saved);
+    const savedModel = localStorage.getItem("typesafe-model");
+    if (savedModel) setModel(savedModel);
+    const savedState = localStorage.getItem("typesafe-state");
+    if (savedState) setState(savedState);
+    const savedQuestions = localStorage.getItem("typesafe-questions");
+    if (savedQuestions) {
+      try {
+        setQuestions(JSON.parse(savedQuestions));
+      } catch {
+        // ignore
+      }
+    }
     const savedHistory = localStorage.getItem("typesafe-history");
     if (savedHistory) {
       try {
@@ -40,9 +53,22 @@ export default function PlaygroundPage() {
     }
   }, []);
 
+  // Persist all fields on change
   useEffect(() => {
     if (apiKey) localStorage.setItem("typesafe-api-key", apiKey);
   }, [apiKey]);
+
+  useEffect(() => {
+    localStorage.setItem("typesafe-model", model);
+  }, [model]);
+
+  useEffect(() => {
+    localStorage.setItem("typesafe-state", state);
+  }, [state]);
+
+  useEffect(() => {
+    localStorage.setItem("typesafe-questions", JSON.stringify(questions));
+  }, [questions]);
 
   useEffect(() => {
     localStorage.setItem("typesafe-history", JSON.stringify(history));
@@ -140,6 +166,18 @@ export default function PlaygroundPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const clearPlayground = () => {
+    setState("");
+    setQuestions([]);
+    setModel("jev-latest");
+    setResponse(null);
+    setError(null);
+    setRawPayload("");
+    localStorage.removeItem("typesafe-state");
+    localStorage.removeItem("typesafe-questions");
+    localStorage.removeItem("typesafe-model");
   };
 
   const loadPreset = (presetState: string, presetQuestions: QuestionData[]) => {
@@ -325,21 +363,53 @@ export default function PlaygroundPage() {
             </div>
           </div>
 
-          {/* Presets */}
+          {/* Presets + Clear */}
           <div style={{ marginBottom: 20 }}>
-            <label
+            <div
               style={{
-                fontSize: 12,
-                color: "var(--muted)",
-                display: "block",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
                 marginBottom: 8,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                fontWeight: 600,
               }}
             >
-              Quick Start Presets
-            </label>
+              <label
+                style={{
+                  fontSize: 12,
+                  color: "var(--muted)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  fontWeight: 600,
+                }}
+              >
+                Quick Start Presets
+              </label>
+              <button
+                onClick={clearPlayground}
+                style={{
+                  background: "none",
+                  border: "1px solid var(--border)",
+                  color: "var(--muted)",
+                  cursor: "pointer",
+                  padding: "4px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  transition: "all 0.15s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "var(--error)";
+                  e.currentTarget.style.color = "var(--error)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "var(--border)";
+                  e.currentTarget.style.color = "var(--muted)";
+                }}
+                title="Clear all state, questions, and responses"
+              >
+                Clear All
+              </button>
+            </div>
             <PresetSelector onSelect={loadPreset} />
           </div>
 
